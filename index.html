@@ -122,7 +122,7 @@
     If you live locally in Everton or Anfield, please support the Everton and Anfield Need a Library campaign by emailing your local councillor. Tell them how vital a fully funded, high-quality library is to you as their constituent.
 <br>
 
-<Br>Use the form below to send our email template—and feel free to customise it with your own personal perspective.
+<Br>Use the form below to send our email template, & feel free to customise it with your own personal perspective.
 </Br>
 
 
@@ -138,12 +138,8 @@
         <div id="councillor-result" aria-live="polite"></div>
     </div>
 
-    <a class="picz-back2back" href="https://www.gov.uk/find-your-local-councillors">
-        not in liverpool?
-    </a>
-
     <a class="cllr-source" href="https://councillors.liverpool.gov.uk/mgMemberIndex.aspx?bcr=1">
-        from the council's site, nov 2026
+        data from nov 2026
     </a>
 
     <script>
@@ -155,7 +151,7 @@
         const COUNCIL_PAGE = "https://councillors.liverpool.gov.uk/mgMemberIndex.aspx?bcr=1";
 
         // the email that opens when you click an address
-        // {councillor}, {name}, {address} and {postcode} get filled in (name and address come from their boxes)
+        // {councillor}, {name}, {address}, {postcode} and {stats} get filled in (name and address come from their boxes)
         const SUBJECT = "Breck Road Library";
         const MESSAGE = `Dear {councillor}
 
@@ -167,9 +163,7 @@ As you will know, every council in England is required to provide a ‘comprehen
 
 The contextual factors affecting your constituency include:
 
-- 36.1% of Everton North households experience at least two overlapping dimensions of deprivation
-- 34% of Everton North residents aged 16 and over have no formal qualifications
-- 5.8% - 6.2% residents claiming Jobseeker's Allowance or Universal Credit while required to seek work within the Liverpool Riverside parliamentary constituency
+{stats}
 
 These are just to highlight a few of the significant barriers faced by people in your constituency.
 
@@ -187,6 +181,32 @@ As my local representative I would like to know:
 
 Thanks and I look forward to hearing from you
 {name}`;
+
+        // the statistics in the email depend on the sender's ward (from the campaign's letter templates),
+        // any other ward gets the DEFAULT_WARD ones
+        const STATS = {
+            "Everton North": [
+                "36.1% of Everton North households experience at least two overlapping dimensions of deprivation",
+                "34% of Everton North residents aged 16 and over have no formal qualifications",
+                "5.8% - 6.2% residents claiming Jobseeker's Allowance or Universal Credit while required to seek work within the Liverpool Riverside parliamentary constituency"
+            ],
+            "Everton East": [
+                "39% of Everton East households experience at least two overlapping dimensions of deprivation",
+                "33.8% of Everton East residents aged 16 and over have no formal qualifications",
+                "5.8% - 6.2% residents claiming Jobseeker's Allowance or Universal Credit while required to seek work within the Liverpool Riverside parliamentary constituency"
+            ],
+            "Everton West": [
+                "38.7% of Everton West households experience at least two overlapping dimensions of deprivation",
+                "27.5% of Everton West residents aged 16 and over have no formal qualifications",
+                "5.8% - 6.2% residents claiming Jobseeker's Allowance or Universal Credit while required to seek work within the Liverpool Riverside parliamentary constituency"
+            ],
+            "Anfield": [
+                "31.3% of Anfield households experience at least two overlapping dimensions of deprivation",
+                "29.5% of Anfield residents aged 16 and over have no formal qualifications",
+                "5.8% - 6.2% residents claiming Jobseeker's Allowance or Universal Credit while required to seek work within the Liverpool Riverside parliamentary constituency"
+            ]
+        };
+        const DEFAULT_WARD = "Everton West";
 
         const WARDS = {
             "E05015277": ["Aigburth", [["Paul Ruddick", "paul.ruddick@liverpool.gov.uk"]]],
@@ -358,7 +378,7 @@ Thanks and I look forward to hearing from you
             const nodes = [Say(place.postcode + " is in " + wardname + " ward")];
 
             for (const [name, email] of councillors) {
-                const cllr = Line(EmailLink("Press to make a Difference! (" + email + ")", [email], "Councillor " + Surname(name), place.postcode));
+                const cllr = Line(EmailLink("Press to make a Difference! (" + email + ")", [email], "Councillor " + Surname(name), place.postcode, wardname));
                 cllr.className = "cllr";
                 const bold = document.createElement("b");
                 bold.textContent = name;
@@ -369,7 +389,7 @@ Thanks and I look forward to hearing from you
             if (councillors.length > 1) {
                 const surnames = councillors.map(c => Surname(c[0]));
                 const everyone = "Councillors " + surnames.slice(0, -1).join(", ") + " & " + surnames[surnames.length - 1];
-                const all = Line(EmailLink("email them all", councillors.map(c => c[1]), everyone, place.postcode));
+                const all = Line(EmailLink("email them all", councillors.map(c => c[1]), everyone, place.postcode, wardname));
                 all.className = "cllr";
                 nodes.push(all);
             }
@@ -383,11 +403,12 @@ Thanks and I look forward to hearing from you
             return name.replace(/,.*$/, "").trim().split(" ").pop();
         }
 
-        function EmailLink(text, emails, councillor, postcode) {
+        function EmailLink(text, emails, councillor, postcode, ward) {
             const a = Link(text, "#");
             a.dataset.emails = emails.join(",");
             a.dataset.councillor = councillor;
             a.dataset.postcode = postcode;
+            a.dataset.ward = ward;
             return a;
         }
 
@@ -407,7 +428,9 @@ Thanks and I look forward to hearing from you
             const name = nameInput.value.trim() || "[insert name here]";
             const address = addressInput.value.trim() || "[Insert street number and street name]";
             for (const a of result.querySelectorAll("a[data-emails]")) {
+                const stats = (STATS[a.dataset.ward] || STATS[DEFAULT_WARD]).map(line => "- " + line).join("\n");
                 const body = MESSAGE.split("{councillor}").join(a.dataset.councillor)
+                    .split("{stats}").join(stats)
                     .split("{name}").join(name)
                     .split("{address}").join(address)
                     .split("{postcode}").join(a.dataset.postcode)
